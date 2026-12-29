@@ -23,13 +23,15 @@ LaunchPadLab repositories automatically.
 | [PR-Agent setup](docs/pr-agent.md) | Add automatic OpenAI reviews while preserving the author's PR description. |
 | [Auto Assign](.github/workflows/auto-assign.yml) | Assigns same-repository PRs to their human authors when opened or marked ready for review. Copy the workflow and [configuration](.github/auto_assign.yml) together, keeping both paths. |
 | [Open PR skill](.claude/skills/open-pr/SKILL.md) | Guides Claude Code and Codex through inspecting the diff, gathering evidence, and creating or updating a PR with GitHub CLI. |
+| [Cloud agent setup skill](.claude/skills/cloud-agent-setup/SKILL.md) | Interviews a maintainer and prepares project-specific settings for automatic PR review, cloud bug fixes and feature work. |
 | [Review instructions](templates/REVIEW.md) | Gives Rails reviewers a starting point for checking requirements, authorization, migrations, and other risks. |
 
 ## Required plugin for agent skills
 
-Install Matt's official plugin once in each agent you use, including when
-working in this repository. Skip agents where it's already enabled. The
-templates, GitHub Actions and review rules work independently of the plugin.
+Install Matt's official plugin once in each agent you use for `open-pr` or
+toolkit maintenance. Skip agents where it's already enabled. The cloud
+setup interview, templates, GitHub Actions and review rules work independently
+of the plugin.
 
 **Codex**
 
@@ -117,6 +119,34 @@ Ask to open a draft PR to publish it on GitHub.
 Sign in to GitHub CLI before asking the agent to open or update a PR. Attaching
 screenshots or video requires `gh` 2.99.0 or newer. Keep project-specific test,
 lint, and screenshot commands in the project's `AGENTS.md` or `CLAUDE.md`.
+
+### Cloud agent setup skill
+
+Copy the whole skill, including both provider guides. Add the link for Codex
+if you use it.
+
+```sh
+mkdir -p .claude/skills
+cp -Ri "$toolkit/.claude/skills/cloud-agent-setup" .claude/skills/
+mkdir -p .agents/skills
+ln -s ../../.claude/skills/cloud-agent-setup .agents/skills/cloud-agent-setup
+```
+
+In a fresh session, invoke `$cloud-agent-setup` in Codex or
+`/cloud-agent-setup` in Claude Code. The skill defaults to the agent you're
+using and loads only its guide. Name another provider or ask for both to
+override the default.
+
+The skill checks the repository, asks about missing settings and returns
+a guide in chat. Share credential names only. Use the
+[Codex guide](.claude/skills/cloud-agent-setup/references/codex.md) and
+[Claude Code guide](.claude/skills/cloud-agent-setup/references/claude.md)
+to check access and billing before enabling reviews. If you already run
+PR-Agent, decide which reviewers should run automatically.
+
+Verify automatic review on an eligible PR without tagging a bot. Separately
+start a fresh cloud task and run the project's focused test. Installing the
+skill alone leaves provider settings unchanged.
 
 ### Review instructions
 
