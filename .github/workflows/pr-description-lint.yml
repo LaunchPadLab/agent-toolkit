@@ -1,0 +1,234 @@
+# Reusable workflow: checks that a PR description follows the company PR template.
+#
+# It checks structure only (headings, empty sections, evidence format).
+# Whether the evidence is true is still the reviewer's job.
+#
+# To use it in a project, add .github/workflows/pr-description.yml with:
+#
+#   name: PR description
+#   on:
+#     pull_request:
+#       types: [opened, edited, reopened, synchronize, ready_for_review]
+#   permissions:
+#     pull-requests: read
+#   jobs:
+#     lint:
+#       uses: LaunchPadLab/agent-toolkit/.github/workflows/pr-description-lint.yml@main
+#
+# "edited" is what re-runs the check when someone fixes the description.
+
+name: PR description lint
+
+on:
+  workflow_call:
+    inputs:
+      skip-authors:
+        description: Comma-separated logins whose PRs are not checked.
+        type: string
+        default: "dependabot[bot],renovate[bot]"
+      ui-path-pattern:
+        description: Regex for changed files that count as a UI change.
+        type: string
+        default: '^app/(views|components|assets|javascript|frontend)/|\.(erb|haml|slim|css|scss|sass|jsx|tsx|vue|svelte)$'
+      require-media-for-ui:
+        description: Fail (instead of warn) when a UI change has no screenshot or video.
+        type: boolean
+        default: false
+
+permissions:
+  pull-requests: read
+
+jobs:
+  lint:
+    name: PR description
+    if: github.event.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the description against the template
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SKIP_AUTHORS: ${{ inputs.skip-authors }}
+          UI_PATH_PATTERN: ${{ inputs.ui-path-pattern }}
+          REQUIRE_MEDIA: ${{ inputs.require-media-for-ui }}
+        run: |
+          ruby <<'RUBY'
+          require "json"
+          require "open3"
+
+          # Headings the template requires. Update this list when the template changes.
+          REQUIRED = [
+            "TL;DR", "Problem", "Requirements", "Scope", "Review focus",
+            "Decisions and trade-offs", "Evidence", "QA", "Screenshots / video",
+            "How to verify", "Deploy and rollback"
+          ].freeze
+          # Sections whose content lives in their subsections.
+          CONTAINERS = ["QA"].freeze
+          TLDR_FIELDS = %w[Ticket Risk Size].freeze
+
+          FENCE = /\A\s*(```|~~~)/
+          LIST_MARKER = /\A([-*+]|\d+\.)\s+/
+          NA_ONLY = %r{\AN/?A[.:]?\z}i
+          NA_WITH_REASON = %r{\AN/?A\s*[:\-–—]\s*\S}i
+          # What counts as a checkable artifact on an Evidence line.
+          ARTIFACT = %r{https?://|`[^`\n]+`|```|~~~|<details|!\[|[\w.-]+/[\w./-]*\.\w{1,5}\b|not verified}i
+          MEDIA = %r{!\[|<img|<video|user-attachments/|\.(png|jpe?g|gif|webp|svg|mp4|mov|webm)\b}i
+
+          def gh_api(*args)
+            out, err, status = Open3.capture3("gh", "api", *args)
+            abort("gh api failed (#{args.join(' ')}): #{err.strip}") unless status.success?
+            out
+          end
+
+          # Lines that carry real content: not blank, not a bare list marker, not a bare bold label.
+          def meaningful(lines)
+            lines.map(&:strip).reject do |line|
+              line.empty? ||
+                line.match?(/\A([-*+]|\d+\.)\z/) ||
+                line.match?(/\A([-*+]\s+)?\*\*[^*]+\*\*:?\z/)
+            end
+          end
+
+          def without_marker(line)
+            line.strip.sub(LIST_MARKER, "")
+          end
+
+          # Top-level bullets, each joined with its continuation lines.
+          def bullets(lines)
+            groups = []
+            in_fence = false
+            lines.each do |line|
+              fence = line.match?(FENCE)
+              if !in_fence && !fence && line.match?(/\A[-*+]\s+\S/)
+                groups << [line]
+              elsif groups.any?
+                groups.last << line
+              end
+              in_fence = !in_fence if fence
+            end
+            groups.map { |group| group.join("\n") }
+          end
+
+          repo = ENV.fetch("REPO")
+          number = ENV.fetch("PR_NUMBER")
+          skip_authors = ENV.fetch("SKIP_AUTHORS", "").split(",").map(&:strip)
+          ui_pattern = Regexp.new(ENV.fetch("UI_PATH_PATTERN"))
+          require_media = ENV["REQUIRE_MEDIA"] == "true"
+
+          # Read the PR live, so a re-run sees the current description.
+          pr = JSON.parse(gh_api("repos/#{repo}/pulls/#{number}"))
+          author = pr.dig("user", "login").to_s
+          if skip_authors.include?(author)
+            puts "Skipped: #{author} is listed in skip-authors."
+            exit 0
+          end
+
+          errors = []
+          warnings = []
+
+          body = pr["body"].to_s.gsub("\r\n", "\n")
+          visible = body.gsub(/<!--.*?-->/m, "")
+
+          # Split into sections by ## and ### headings, ignoring headings inside code fences.
+          sections = {}
+          current = nil
+          in_fence = false
+          visible.each_line(chomp: true) do |line|
+            fence = line.match?(FENCE)
+            if !in_fence && !fence && (match = line.match(/\A(?:##|###)\s+(.+?)\s*\z/))
+              current = match[1].downcase
+              sections[current] = []
+            elsif current
+              sections[current] << line
+            end
+            in_fence = !in_fence if fence
+          end
+
+          if visible.strip.empty?
+            errors << "The description is empty. Fill in the PR template."
+          else
+            REQUIRED.each do |title|
+              lines = sections[title.downcase]
+              if lines.nil?
+                errors << "Missing heading \"#{title}\". Keep every heading from the template."
+                next
+              end
+              next if CONTAINERS.include?(title)
+
+              content = meaningful(lines).map { |line| without_marker(line) }
+              if content.empty?
+                errors << "\"#{title}\" is empty. Fill it in, or write \"N/A: <reason>\"."
+              elsif content.all? { |line| line.match?(NA_ONLY) }
+                errors << "\"#{title}\" says N/A without a reason. Write \"N/A: <reason>\"."
+              end
+            end
+
+            if (tldr = sections["tl;dr"])
+              TLDR_FIELDS.each do |field|
+                label = /\*\*#{field}:\*\*/i
+                line = tldr.find { |candidate| candidate.match?(label) }
+                value = line.to_s.sub(/.*#{label.source}/i, "").strip
+                if value.empty?
+                  errors << "TL;DR: \"#{field}\" has no value."
+                elsif field == "Risk" && !value.match?(/\A(low|medium|high)\b/i)
+                  errors << "TL;DR: Risk must start with Low, Medium or High."
+                end
+              end
+            end
+
+            if (evidence = sections["evidence"])
+              content = meaningful(evidence)
+              is_na = content.any? && without_marker(content.first).match?(NA_WITH_REASON)
+              unless content.empty? || is_na
+                items = bullets(evidence)
+                items = [evidence.join("\n").strip] if items.empty?
+                items.each do |item|
+                  next if item.match?(ARTIFACT)
+
+                  preview = item.lines.first.to_s.strip[0, 80]
+                  errors << "Evidence line has no artifact: \"#{preview}\". " \
+                            "Add a link, a file path, a command or output in backticks, or \"Not verified\"."
+                end
+              end
+            end
+
+            if (shots = sections["screenshots / video"])
+              files = gh_api("--paginate", "repos/#{repo}/pulls/#{number}/files", "--jq", ".[].filename").split("\n")
+              ui_files = files.grep(ui_pattern)
+              if ui_files.any? && !shots.join("\n").match?(MEDIA)
+                message = "This PR changes UI files (for example #{ui_files.first}) " \
+                          "but \"Screenshots / video\" has no image or video."
+                (require_media ? errors : warnings) << message
+              end
+            end
+          end
+
+          def annotate(level, message)
+            safe = message.gsub("%", "%25").gsub("\r", "%0D").gsub("\n", "%0A")
+            puts "::#{level} title=PR description::#{safe}"
+          end
+
+          errors.each { |message| annotate("error", message) }
+          warnings.each { |message| annotate("warning", message) }
+
+          if (summary_path = ENV["GITHUB_STEP_SUMMARY"])
+            File.open(summary_path, "a") do |file|
+              file.puts "## PR description lint"
+              file.puts
+              if errors.empty? && warnings.empty?
+                file.puts "The description follows the template."
+              else
+                errors.each { |message| file.puts "- **Error:** #{message}" }
+                warnings.each { |message| file.puts "- **Warning:** #{message}" }
+              end
+            end
+          end
+
+          if errors.any?
+            puts "#{errors.size} problem(s) found in the PR description."
+            exit 1
+          end
+          puts "PR description follows the template."
+          RUBY
