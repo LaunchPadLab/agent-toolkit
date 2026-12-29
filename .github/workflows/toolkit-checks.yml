@@ -1,0 +1,30 @@
+name: Toolkit checks
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Compare PR templates
+        run: cmp .github/PULL_REQUEST_TEMPLATE.md .claude/skills/open-pr/assets/PULL_REQUEST_TEMPLATE.md
+
+      - name: Lint workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+      - name: Check local Markdown links
+        run: |
+          python3 -m venv "$RUNNER_TEMP/links"
+          "$RUNNER_TEMP/links/bin/pip" install markdown-it-py==4.0.0
+          "$RUNNER_TEMP/links/bin/python" test/links.py
+
+      - name: Test PR description lint
+        run: ruby test/description_lint.rb

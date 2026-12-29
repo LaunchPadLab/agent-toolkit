@@ -98,3 +98,18 @@ a new commit.
 Follow [AGENTS.md](AGENTS.md) when changing the PR format. Keep the template,
 bundled fallback, skill, lint rules, and review guidance in sync. Call out which
 files existing projects need to update so maintainers can preserve local changes.
+
+The [toolkit checks](.github/workflows/toolkit-checks.yml) run on pull requests
+to this repository. To repeat them locally, install actionlint, Ruby and Python 3. Install
+`markdown-it-py==4.0.0` in your Python environment.
+
+```sh
+cmp .github/PULL_REQUEST_TEMPLATE.md .claude/skills/open-pr/assets/PULL_REQUEST_TEMPLATE.md
+actionlint
+python3 test/links.py
+ruby test/description_lint.rb
+```
+
+The link check verifies relative file paths in Markdown links and images.
+It skips remote URLs and heading anchors. The description tests run the workflow
+script against local examples without calling GitHub.
