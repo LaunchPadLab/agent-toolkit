@@ -16,7 +16,7 @@ AUTHOR INSTRUCTIONS (agent or human). These comments do not render; leave them i
 <!-- 1-2 sentences: what is different for the user or system once this merges. The outcome, not a tour of the diff. -->
 
 - **Ticket:** <!-- link -->
-- **Risk:** <!-- Low | Medium | High, plus a one-line reason -->
+- **Risk:** <!-- Low | Medium | High, who or what could be affected and how easily the change can be reversed -->
 - **Size:** <!-- lines changed (git diff --shortstat) -->
 
 <!--
@@ -66,6 +66,7 @@ a reviewer may not have access to the ticket system.
 Where scrutiny is most valuable, and what kind of feedback you want. Name files or areas.
 Example: "Check the authorization change in app/policies/report_policy.rb for missed roles."
 State where to focus. Do not use this section to tell reviewers what to skip.
+If it clarifies the change, add a small diagram, call tree or diff sketch here or in TL;DR.
 -->
 
 -
@@ -85,6 +86,8 @@ Record settled points here so they are not raised again without new evidence.
 What was actually verified, one line each, with its artifact:
 CI run link, command plus pasted output, spec file path, or screenshot.
 Format: <what was verified> -> <artifact>
+For changed behavior, compare observed results for the same scenario before and after.
+If only the current result is available, explain why. Mark unproven requirements "Not verified".
 -->
 
 -
@@ -94,7 +97,7 @@ Format: <what was verified> -> <artifact>
 ### Screenshots / video
 
 <!--
-UI changes only. Show before and after of the exact flow that changed.
+Write "N/A: no UI change" or show the same flow before and after when feasible. Explain missing captures.
 Attach with: gh pr edit <number> --attach <file>   (requires gh 2.99.0 or newer)
 Never host media in another repo, gist, release, or public bucket. If attaching fails, stop and say so here.
 -->
@@ -130,4 +133,4 @@ Otherwise answer each line, or mark it N/A.
 - **Background jobs:** <!-- New or changed jobs, queue, safe to retry? -->
 - **Feature flags:** <!-- Flag name and default state. -->
 - **Env vars / credentials:** <!-- Key names added (never values) and which environments have them set. -->
-- **Rollback:** <!-- How to revert, and anything a plain revert will not undo. -->
+- **Rollback:** <!-- How to revert, what effects will persist and how to recover if possible. -->
