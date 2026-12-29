@@ -16,6 +16,7 @@ LaunchPadLab repositories automatically.
 | [PR template](.github/PULL_REQUEST_TEMPLATE.md) | Prompts authors for intent, scope, evidence, QA steps, and rollback plans. |
 | [PR description lint](.github/workflows/pr-description-lint.yml) | Checks headings, required fields, and evidence format. Warns about missing media for UI changes by default. |
 | [PR-Agent setup](docs/pr-agent.md) | Add automatic OpenAI reviews while preserving the author's PR description. |
+| [Auto Assign](.github/workflows/auto-assign.yml) | Assigns same-repository PRs to their human authors when opened or marked ready for review. Copy the workflow and [configuration](.github/auto_assign.yml) together, keeping both paths. |
 | [Open PR skill](.claude/skills/open-pr/SKILL.md) | Guides Claude Code and Codex through inspecting the diff, gathering evidence, and creating or updating a PR with GitHub CLI. |
 | [Review instructions](templates/REVIEW.md) | Gives Rails reviewers a starting point for checking requirements, authorization, migrations, and other risks. |
 
