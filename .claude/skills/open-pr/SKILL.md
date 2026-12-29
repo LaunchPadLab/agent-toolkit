@@ -16,9 +16,8 @@ Project rules win. If the repository's `AGENTS.md` or `CLAUDE.md` says how to te
 - Read `AGENTS.md` / `CLAUDE.md` for the project's test, lint, run and screenshot commands.
 - Find the base branch (the repository's default branch unless the user names another) and fetch it. Everything below is measured against `git diff <base>...HEAD`.
 - Check the working tree. If you are on the base branch, or there are uncommitted changes, ask whether to branch or commit before going on: the PR can only contain what is committed, and it is the user's call what belongs in it. If nobody is there to ask, leave uncommitted work out and say so in the final report.
-- Find the template. Look for `.github/PULL_REQUEST_TEMPLATE.md` in the repo (also the root and `docs/`, any letter case). If the repo has none, the org default applies but is not in the checkout, so fetch it:
-  `gh api repos/<org>/.github/contents/.github/PULL_REQUEST_TEMPLATE.md -H "Accept: application/vnd.github.raw"`
-  Fetching matters because `gh pr create --body-file` does not apply the template for you. If there is no org default either, use the copy bundled with this skill at `assets/PULL_REQUEST_TEMPLATE.md`, and say in the final report that the repo has no template of its own. Start from real template text every time and do not rebuild the headings from memory: the CI lint matches them exactly, including `### Screenshots / video` and `### How to verify` under `## QA` and the bold `**Ticket:**`, `**Risk:**` and `**Size:**` labels.
+- Use the project's PR template. Look for `.github/PULL_REQUEST_TEMPLATE.md`, then check the repository root and `docs/` (any letter case). If none exists, use `assets/PULL_REQUEST_TEMPLATE.md` relative to this skill and mention the fallback in your report. Do not fetch an organization template.
+- Start from the actual template text because `gh pr create --body-file` uses the body you supply. Preserve the project's headings and labels. If the project includes `.github/workflows/pr-description-lint.yml`, check its required fields and media settings.
 - Check that `gh` is signed in (`gh auth status`). If the diff changes UI, also check that it can attach media: `gh pr create --help` lists `--attach` (gh 2.99.0 or newer). If it does not, ask the user to upgrade `gh`; if that cannot happen now, handle it as a failed attach (step 7).
 
 ## 2. Understand the change
@@ -80,7 +79,7 @@ Write the body to `tmp/pr-body.md`, starting from the template text. Keep every 
 | QA, How to verify | Numbered steps with expected results, for local and deployed. Give the preview URL if one exists; otherwise "N/A: no preview environment". |
 | Deploy and rollback | Migrations, data changes, jobs, flags, env var names (never values), and how to roll back. |
 
-Many projects lint the description in CI, and the lint reads it literally. It fails on a missing heading, an empty section, a bare "N/A" with no reason, a Ticket, Risk or Size with no value, a Risk that does not start with Low, Medium or High, and an Evidence bullet with no artifact. Writing to the table above passes it.
+For projects that install the toolkit workflow, the default lint reads the description literally. It fails on a missing heading, an empty section, a bare "N/A" with no reason, a Ticket, Risk or Size with no value, a Risk that does not start with Low, Medium or High, and an Evidence bullet with no artifact. Adapt the table to any project-specific changes.
 
 Reference each image by its local path, for example `![After: filter applied](tmp/pr-media/after.png)`. `gh` swaps the path for the uploaded URL when the same file is attached. It looks for the path next to the body file first and then in the working directory, so run `gh` from the repository root. Put a video reference alone in its own paragraph so it renders as a player.
 
@@ -101,7 +100,7 @@ gh pr create \
 
 - Open it as a draft (`--draft`) when any Requirement is "Not verified", unless the user asked otherwise. A reviewer should not spend time on a PR the author has not finished checking.
 - If attaching fails, stop there. Do not upload the media to another repo, a gist, a release, a public bucket or an image host: private screenshots have leaked that way. `gh` still creates or updates the PR with whatever did upload and exits non-zero, so look at the PR before retrying and never run `gh pr create` a second time. Leave a line in the Screenshots section saying the attach failed and where the files are, and tell the user.
-- Once CI has started, add the run link to Evidence (`gh pr checks`).
+- If the project runs CI, add the run link to Evidence (`gh pr checks`).
 
 ## 8. Check your own work and report
 

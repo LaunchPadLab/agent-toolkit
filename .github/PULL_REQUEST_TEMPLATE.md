@@ -20,9 +20,8 @@ AUTHOR INSTRUCTIONS (agent or human). These comments do not render; leave them i
 - **Size:** <!-- lines changed (git diff --shortstat) -->
 
 <!--
-PROJECT OPTION: no split threshold is set company-wide.
-To set one for this project, add it to the Size comment above,
-for example: "Over N lines: say why this PR is not split."
+If this project has a PR size limit, record it in the Size comment above
+and explain when authors should justify an exception.
 -->
 
 ## Problem

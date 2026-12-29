@@ -1,39 +1,12 @@
-# Reusable workflow: checks that a PR description follows the company PR template.
-#
-# It checks structure only (headings, empty sections, evidence format).
-# Whether the evidence is true is still the reviewer's job.
-#
-# To use it in a project, add .github/workflows/pr-description.yml with:
-#
-#   name: PR description
-#   on:
-#     pull_request:
-#       types: [opened, edited, reopened, synchronize, ready_for_review]
-#   permissions:
-#     pull-requests: read
-#   jobs:
-#     lint:
-#       uses: LaunchPadLab/agent-toolkit/.github/workflows/pr-description-lint.yml@main
-#
-# "edited" is what re-runs the check when someone fixes the description.
+# Copy this file and .github/PULL_REQUEST_TEMPLATE.md into each project that
+# opts in. Keep the same paths and customize the settings below in that repo.
+# This checks structure. Reviewers verify the evidence against the diff.
 
 name: PR description lint
 
 on:
-  workflow_call:
-    inputs:
-      skip-authors:
-        description: Comma-separated logins whose PRs are not checked.
-        type: string
-        default: "dependabot[bot],renovate[bot]"
-      ui-path-pattern:
-        description: Regex for changed files that count as a UI change.
-        type: string
-        default: '^app/(views|components|assets|javascript|frontend)/|\.(erb|haml|slim|css|scss|sass|jsx|tsx|vue|svelte)$'
-      require-media-for-ui:
-        description: Fail (instead of warn) when a UI change has no screenshot or video.
-        type: boolean
-        default: false
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
 
 permissions:
   pull-requests: read
@@ -41,7 +14,6 @@ permissions:
 jobs:
   lint:
     name: PR description
-    if: github.event.pull_request
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -50,9 +22,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          SKIP_AUTHORS: ${{ inputs.skip-authors }}
-          UI_PATH_PATTERN: ${{ inputs.ui-path-pattern }}
-          REQUIRE_MEDIA: ${{ inputs.require-media-for-ui }}
+          # Project settings. Set REQUIRE_MEDIA to "true" to fail on missing UI media.
+          SKIP_AUTHORS: "dependabot[bot],renovate[bot]"
+          UI_PATH_PATTERN: '^app/(views|components|assets|javascript|frontend)/|\.(erb|haml|slim|css|scss|sass|jsx|tsx|vue|svelte)$'
+          REQUIRE_MEDIA: "false"
         run: |
           ruby <<'RUBY'
           require "json"
@@ -121,7 +94,7 @@ jobs:
           pr = JSON.parse(gh_api("repos/#{repo}/pulls/#{number}"))
           author = pr.dig("user", "login").to_s
           if skip_authors.include?(author)
-            puts "Skipped: #{author} is listed in skip-authors."
+            puts "Skipped: #{author} is listed in SKIP_AUTHORS."
             exit 0
           end
 

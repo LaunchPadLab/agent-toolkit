@@ -2,6 +2,7 @@
 
 <!--
 Baseline review rules for Rails projects. Setup:
+- Check the project's PR template and workflows to see which sections and checks apply.
 - Commit this file at the repository root and protect the default branch.
 - Add it to CODEOWNERS so a PR cannot quietly loosen its own review.
 - Keep general project context in AGENTS.md / CLAUDE.md. This file only holds rules that change review behavior.
