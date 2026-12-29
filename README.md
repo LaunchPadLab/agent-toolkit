@@ -5,6 +5,11 @@ can check against the diff. Authors explain the change and link evidence for eac
 requirement. GitHub Actions checks the description's structure. Reviewers decide
 whether the evidence supports the claims.
 
+LaunchPadLab skills extend [Matt Pocock's skills](https://github.com/mattpocock/skills).
+Use his plugin directly for shared workflows such as planning, testing and
+code review. Use `open-pr` for PRs. It applies Matt's `pr` guidance to the
+project's template and handles publishing.
+
 Each project chooses which files to adopt and maintains its own copies. This
 repository uses its own template and workflow. Changes here never update other
 LaunchPadLab repositories automatically.
@@ -19,6 +24,35 @@ LaunchPadLab repositories automatically.
 | [Auto Assign](.github/workflows/auto-assign.yml) | Assigns same-repository PRs to their human authors when opened or marked ready for review. Copy the workflow and [configuration](.github/auto_assign.yml) together, keeping both paths. |
 | [Open PR skill](.claude/skills/open-pr/SKILL.md) | Guides Claude Code and Codex through inspecting the diff, gathering evidence, and creating or updating a PR with GitHub CLI. |
 | [Review instructions](templates/REVIEW.md) | Gives Rails reviewers a starting point for checking requirements, authorization, migrations, and other risks. |
+
+## Required plugin for agent skills
+
+Install Matt's official plugin once in each agent you use, including when
+working in this repository. Skip agents where it's already enabled. The
+templates, GitHub Actions and review rules work independently of the plugin.
+
+**Codex**
+
+```sh
+codex plugin marketplace add mattpocock/skills
+codex plugin add mattpocock-skills@mattpocock
+```
+
+**Claude Code**
+
+```sh
+claude plugin install mattpocock-skills@claude-plugins-official
+```
+
+In a fresh session, confirm the agent can load `mattpocock-skills:pr`.
+Toolkit contributors also use `mattpocock-skills:writing-for-agents` to
+maintain skills and instructions. Keep upstream skills in the plugin so
+updates reach every project without duplicate local copies.
+
+For Matt's tracker and domain workflows, follow his
+[per-project setup](https://github.com/mattpocock/skills#installation-30-second-setup)
+with `setup-matt-pocock-skills`. The PR extension only needs the plugin's
+`pr` skill.
 
 ## Install in a project
 
@@ -52,8 +86,18 @@ Adjust the workflow's `env` settings for the project.
 
 ### Open PR skill
 
-Copy the whole directory so the [fallback template](.claude/skills/open-pr/assets/PULL_REQUEST_TEMPLATE.md)
-travels with the skill. The skill uses the project's template first.
+After [plugin setup](#required-plugin-for-agent-skills), add this instruction
+to the project's `AGENTS.md` or `CLAUDE.md`. If both agents share `AGENTS.md`,
+Claude Code can [import it](https://code.claude.com/docs/en/memory) with
+`@AGENTS.md` in `CLAUDE.md`.
+
+> For PR descriptions, creation and updates, use `open-pr`. It loads
+> `mattpocock-skills:pr` and applies the project's template and publishing rules.
+
+Copy the whole directory, including `references/` and the
+[fallback template](.claude/skills/open-pr/assets/PULL_REQUEST_TEMPLATE.md).
+The skill uses the project's template first. When upgrading an older copy,
+bring over both reference files with `SKILL.md`.
 
 ```sh
 mkdir -p .claude/skills
@@ -68,6 +112,8 @@ mkdir -p .agents/skills
 ln -s ../../.claude/skills/open-pr .agents/skills/open-pr
 ```
 
+Ask for a PR description to get a local draft without pushing or publishing.
+Ask to open a draft PR to publish it on GitHub.
 Sign in to GitHub CLI before asking the agent to open or update a PR. Attaching
 screenshots or video requires `gh` 2.99.0 or newer. Keep project-specific test,
 lint, and screenshot commands in the project's `AGENTS.md` or `CLAUDE.md`.
@@ -86,8 +132,11 @@ agent instructions.
 
 Commit the files you selected. Once the template is on the default branch,
 open a draft PR and confirm the description contains the expected headings.
-If you installed the skill, ask the agent to draft a description from the
-branch diff and check that each requirement has evidence or says `Not verified`.
+If you installed the skill, ask the agent to draft a local description from
+the branch diff. Confirm it uses both skills, preserves the project's headings,
+and maps each requirement to evidence or `Not verified`. With the toolkit
+template, risk belongs under TL;DR and recovery under Deploy and rollback.
+There should be no extra Summary or Merge Danger headings.
 
 To test the workflow, remove the **Problem** heading from the draft and save.
 The **PR description** check should report the missing heading. Restore it,

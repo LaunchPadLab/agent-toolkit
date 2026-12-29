@@ -17,6 +17,9 @@ Baseline review rules for Rails projects. Setup:
 - Do not ask for work listed under "Out of scope" or "Follow-ups" unless leaving it out makes this change unsafe.
 - Do not raise a point already recorded under "Decisions and trade-offs" unless you have new evidence that it causes a defect. Cite that evidence.
 - If a Requirement has no Evidence line, or its Evidence says "Not verified", report that once.
+- Check that each artifact exercises the claimed behavior. If a before/after
+  comparison changes inputs in a way that explains the result, cite the
+  differing inputs and identify the unsupported claim.
 
 ## What Important means here
 
@@ -55,6 +58,9 @@ Report at most five Nits per review. If there are more, keep the five most usefu
 - **User input:** no SQL built by string interpolation; no `html_safe` or `raw` on user-supplied content; no redirects, `send` or `constantize` driven by user input.
 - **External calls:** new HTTP calls have a timeout and failure handling, and do not run inside a database transaction.
 - **Deploy notes:** the env vars, flags and jobs named under "Deploy and rollback" match what the code reads.
+- **Risk and rollback:** if the diff affects additional users or systems, or
+  leaves effects after the stated rollback, cite the affected path and explain
+  what the description overlooks.
 - **Tests:** behavior changed by this PR has at least one test that would fail without the change.
 
 ## When reviewing again after fixes

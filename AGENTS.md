@@ -4,6 +4,18 @@ This repository stores shared templates, skills, and review rules for agent-firs
 development at LaunchPadLab. Write guidance that a developer or coding agent
 can use in another repository without access to the conversation that produced it.
 
+## Skill dependencies
+
+Use Matt Pocock's official `mattpocock-skills` plugin for shared engineering
+and writing practices. Keep LaunchPadLab extensions focused on what the
+project adds. If a required skill is unavailable, report its name and point
+to [plugin setup](README.md#required-plugin-for-agent-skills) before continuing
+the dependent task.
+
+- When writing skills or agent instructions, load `mattpocock-skills:writing-for-agents`.
+- For PR descriptions, creation and updates, use `open-pr`. It loads
+  `mattpocock-skills:pr` and applies the project's template and publishing rules.
+
 ## Keep shared guidance portable
 
 - Describe the goal, inputs, steps, and how to verify the result in plain Markdown.
@@ -43,5 +55,5 @@ Flag changes that require consuming repositories to update their copies.
   `cmp .github/PULL_REQUEST_TEMPLATE.md .claude/skills/open-pr/assets/PULL_REQUEST_TEMPLATE.md`.
 - For changes to lint rules, check a valid description and one that violates
   the changed rule. For skill changes, walk through a representative task
-  using only the instructions and assets available to the consuming project.
+  using only the declared plugin dependencies and the consuming project's files.
 - Report what you checked and any steps you could not verify.
