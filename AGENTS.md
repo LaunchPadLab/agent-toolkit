@@ -19,13 +19,17 @@ can use in another repository without access to the conversation that produced i
 
 ## Changing the pull request process
 
+Each project opts in by copying the PR template and workflow into its own
+`.github/` tree at the paths below. Keep both files usable without organization
+defaults or a call back to this repository.
+
 Read the related files together before changing the PR format.
 
 - `.github/PULL_REQUEST_TEMPLATE.md` defines the description authors fill in.
 - `.claude/skills/open-pr/SKILL.md` explains how to gather evidence and write
   the description. Its `assets/PULL_REQUEST_TEMPLATE.md` is the fallback copy.
-- `.github/workflows/pr-description-lint.yml` checks the structure for consuming
-  repositories. Reviewers check whether the evidence supports the claims.
+- `.github/workflows/pr-description-lint.yml` checks PR descriptions in the
+  repository where it is installed. Reviewers check whether the evidence supports the claims.
 - `templates/REVIEW.md` tells reviewers how to compare the description to the diff.
 
 Keep headings, labels, and evidence conventions consistent across these files.

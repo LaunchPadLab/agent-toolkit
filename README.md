@@ -1,0 +1,99 @@
+# LaunchPadLab agent toolkit
+
+This toolkit helps developers and coding agents write pull requests that reviewers
+can check against the diff. Authors explain the change and link evidence for each
+requirement. GitHub Actions checks the description's structure. Reviewers decide
+whether the evidence supports the claims.
+
+Each project chooses which files to adopt and maintains its own copies. This
+repository uses its own template and workflow. Changes here never update other
+LaunchPadLab repositories automatically.
+
+## What to use
+
+| Component | Purpose |
+| --- | --- |
+| [PR template](.github/PULL_REQUEST_TEMPLATE.md) | Prompts authors for intent, scope, evidence, QA steps, and rollback plans. |
+| [PR description lint](.github/workflows/pr-description-lint.yml) | Checks headings, required fields, and evidence format. Warns about missing media for UI changes by default. |
+| [Open PR skill](.claude/skills/open-pr/SKILL.md) | Guides Claude Code and Codex through inspecting the diff, gathering evidence, and creating or updating a PR with GitHub CLI. |
+| [Review instructions](templates/REVIEW.md) | Gives Rails reviewers a starting point for checking requirements, authorization, migrations, and other risks. |
+
+## Install in a project
+
+Run the examples from the **target project's root**. Set `toolkit` to your local
+checkout. If a destination already exists, compare the files and merge the parts
+you want to keep. The copy commands prompt before overwriting files.
+
+### PR template and GitHub Actions
+
+Install these together so the fields authors see match the checks they run.
+
+```sh
+toolkit=/path/to/agent-toolkit
+mkdir -p .github/workflows
+cp -i "$toolkit/.github/PULL_REQUEST_TEMPLATE.md" .github/
+cp -i "$toolkit/.github/workflows/pr-description-lint.yml" .github/workflows/
+```
+
+The workflow runs directly in the project with read access to pull requests.
+It checks PRs when opened, edited, reopened, updated with new commits, or marked
+ready for review. If you previously installed a workflow that calls this toolkit
+with `uses:`, replace that caller with the standalone workflow above.
+
+Adjust the workflow's `env` settings for the project.
+
+| Setting | Default behavior |
+| --- | --- |
+| `SKIP_AUTHORS` | Skips Dependabot and Renovate. Set an empty string to check every author. |
+| `UI_PATH_PATTERN` | Matches Rails UI directories and common frontend file extensions. Adjust the regex for your layout. |
+| `REQUIRE_MEDIA` | Warns when a UI change lacks media. Set to `"true"` to fail the check instead. |
+
+### Open PR skill
+
+Copy the whole directory so the [fallback template](.claude/skills/open-pr/assets/PULL_REQUEST_TEMPLATE.md)
+travels with the skill. The skill uses the project's template first.
+
+```sh
+mkdir -p .claude/skills
+cp -Ri "$toolkit/.claude/skills/open-pr" .claude/skills/
+```
+
+For Codex, link to the same skill from its discovery directory. This keeps one
+copy of the instructions for both agents.
+
+```sh
+mkdir -p .agents/skills
+ln -s ../../.claude/skills/open-pr .agents/skills/open-pr
+```
+
+Sign in to GitHub CLI before asking the agent to open or update a PR. Attaching
+screenshots or video requires `gh` 2.99.0 or newer. Keep project-specific test,
+lint, and screenshot commands in the project's `AGENTS.md` or `CLAUDE.md`.
+
+### Review instructions
+
+```sh
+cp -i "$toolkit/templates/REVIEW.md" ./REVIEW.md
+```
+
+Adapt the Rails checks to the project's stack and add local rules under
+**Project-specific rules**. Point reviewers to `REVIEW.md` from the project's
+agent instructions.
+
+## Verify the setup
+
+Commit the files you selected. Once the template is on the default branch,
+open a draft PR and confirm the description contains the expected headings.
+If you installed the skill, ask the agent to draft a description from the
+branch diff and check that each requirement has evidence or says `Not verified`.
+
+To test the workflow, remove the **Problem** heading from the draft and save.
+The **PR description** check should report the missing heading. Restore it,
+fill in the remaining sections, and save again. The check should rerun without
+a new commit.
+
+## Maintain the toolkit
+
+Follow [AGENTS.md](AGENTS.md) when changing the PR format. Keep the template,
+bundled fallback, skill, lint rules, and review guidance in sync. Call out which
+files existing projects need to update so maintainers can preserve local changes.
