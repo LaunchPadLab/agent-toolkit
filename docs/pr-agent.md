@@ -26,3 +26,19 @@ To review new commits, close and reopen the PR. Each review can incur API charge
 If the job fails, check its Actions log for a missing secret, OpenAI model access
 or quota errors, or restrictions on Docker actions and write permissions.
 To disable reviews, remove the workflow. Remove the secret if nothing else uses it.
+
+## Optional project settings
+
+Keep the workflow portable. Put project-specific rules in `.pr_agent.toml` at
+the target repository's root. PR-Agent already reads the root `AGENTS.md`.
+
+```toml
+[pr_reviewer]
+extra_instructions = "For permission changes, identify who gains access and cite the affected code."
+```
+
+Adapt the rule to your project. The [toolkit configuration](../.pr_agent.toml)
+focuses on portable files and workflow security. It hides the tests and effort
+sections because most changes here are documentation. Keep test feedback enabled
+for application code. Verify the settings on a new PR after merging them into
+the default branch.
